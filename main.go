@@ -13,17 +13,18 @@ import (
 	"syscall"
 	"time"
 
-	_ "github.com/Julianfreak/micro-test/docs"
-	"github.com/Julianfreak/micro-test/internal/auth"
-	"github.com/Julianfreak/micro-test/internal/httpapi"
-	"github.com/Julianfreak/micro-test/internal/inventory"
-	"github.com/Julianfreak/micro-test/internal/postgres"
 	httpSwagger "github.com/swaggo/http-swagger"
+
+	_ "github.com/Julianfreak/stockroom/docs"
+	"github.com/Julianfreak/stockroom/internal/auth"
+	"github.com/Julianfreak/stockroom/internal/httpapi"
+	"github.com/Julianfreak/stockroom/internal/inventory"
+	"github.com/Julianfreak/stockroom/internal/postgres"
 )
 
-// @title           Micro-Test Inventory API
+// @title           Stockroom Inventory API
 // @version         1.0
-// @description     API de inventario para un microservicio de referencia en Go.
+// @description     API de gestión de existencias para un servicio de referencia en Go.
 // @termsOfService  http://swagger.io/terms/
 // @contact.name   Soporte Técnico
 // @contact.email  support@swagger.io
@@ -53,7 +54,7 @@ func run() (runErr error) {
 	}
 	databaseURL := os.Getenv("DATABASE_URL")
 	if databaseURL == "" {
-		databaseURL = "postgres://micro_test:micro_test@localhost:5432/micro_test?sslmode=disable"
+		databaseURL = "postgres://stockroom:stockroom@localhost:5432/stockroom?sslmode=disable" //nolint:gosec // Credenciales locales de desarrollo documentadas en README.
 	}
 	tokenManager, err := auth.NewManager(
 		os.Getenv("JWT_USERNAME"),

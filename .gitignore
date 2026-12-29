@@ -4,6 +4,15 @@ coverage.out
 !.env.example
 session.cookies
 
+# Local build artifacts and binaries
+/bin/
+/stockroom
+/micro-test
+*.test
+
+# Local planning document (not published)
+ROADMAP.md
+
 # Terraform local state and variables
 terraform/.terraform/
 terraform/*.tfstate

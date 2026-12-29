@@ -11,7 +11,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Julianfreak/micro-test/internal/inventory"
+	"github.com/Julianfreak/stockroom/internal/inventory"
 )
 
 type inventoryUseCases interface {

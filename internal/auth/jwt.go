@@ -10,9 +10,9 @@ import (
 )
 
 const TokenLifetime = 24 * time.Hour
-const SessionCookieName = "micro_test_session"
+const SessionCookieName = "stockroom_session"
 
-const tokenIssuer = "micro-test"
+const tokenIssuer = "stockroom"
 
 const (
 	apiTokenType     = "api"

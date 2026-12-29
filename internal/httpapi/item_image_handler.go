@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/Julianfreak/micro-test/internal/inventory"
+	"github.com/Julianfreak/stockroom/internal/inventory"
 )
 
 const (
@@ -51,7 +51,7 @@ func (h *ItemImageHandler) Upload(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, maxImageRequestSize)
 	parseErr := r.ParseMultipartForm(imageFormMemoryLimit)
 	if r.MultipartForm != nil {
-		defer r.MultipartForm.RemoveAll()
+		defer func() { _ = r.MultipartForm.RemoveAll() }()
 	}
 	if parseErr != nil {
 		var maxBytesError *http.MaxBytesError

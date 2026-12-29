@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/Julianfreak/micro-test/internal/auth"
+	"github.com/Julianfreak/stockroom/internal/auth"
 )
 
 type TokenIssuer interface {
@@ -122,7 +122,7 @@ func decodeCredentials(w http.ResponseWriter, r *http.Request) (tokenRequest, bo
 }
 
 func setSessionCookie(w http.ResponseWriter, token string, secureCookie bool) {
-	http.SetCookie(w, &http.Cookie{
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure depende de COOKIE_SECURE; HttpOnly y SameSite están definidos.
 		Name:     auth.SessionCookieName,
 		Value:    token,
 		Path:     "/",
@@ -140,7 +140,7 @@ func setSessionCookie(w http.ResponseWriter, token string, secureCookie bool) {
 // @Router       /auth/logout [post]
 func NewLogoutHandler(secureCookie bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		http.SetCookie(w, &http.Cookie{
+		http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure depende de COOKIE_SECURE; HttpOnly y SameSite están definidos.
 			Name:     auth.SessionCookieName,
 			Value:    "",
 			Path:     "/",

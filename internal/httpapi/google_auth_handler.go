@@ -10,15 +10,15 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/Julianfreak/micro-test/internal/auth"
+	"github.com/Julianfreak/stockroom/internal/auth"
 )
 
 const (
 	googleOAuthCookiePath = "/auth/google/"
 	googleOAuthCookieTTL  = 5 * time.Minute
-	googleStateCookie     = "micro_test_google_state"
-	googleNonceCookie     = "micro_test_google_nonce"
-	googleVerifierCookie  = "micro_test_google_verifier"
+	googleStateCookie     = "stockroom_google_state"
+	googleNonceCookie     = "stockroom_google_nonce"
+	googleVerifierCookie  = "stockroom_google_verifier"
 )
 
 type SessionTokenIssuer interface {
@@ -132,7 +132,7 @@ func randomOAuthValue() (string, error) {
 }
 
 func setOAuthCookie(w http.ResponseWriter, name, value string, secure bool) {
-	http.SetCookie(w, &http.Cookie{
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure depende de COOKIE_SECURE; HttpOnly y SameSite están definidos.
 		Name:     name,
 		Value:    value,
 		Path:     googleOAuthCookiePath,
@@ -146,7 +146,7 @@ func setOAuthCookie(w http.ResponseWriter, name, value string, secure bool) {
 
 func clearOAuthCookies(w http.ResponseWriter, secure bool) {
 	for _, name := range []string{googleStateCookie, googleNonceCookie, googleVerifierCookie} {
-		http.SetCookie(w, &http.Cookie{
+		http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure depende de COOKIE_SECURE; HttpOnly y SameSite están definidos.
 			Name:     name,
 			Value:    "",
 			Path:     googleOAuthCookiePath,

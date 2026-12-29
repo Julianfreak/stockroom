@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Julianfreak/micro-test/internal/inventory"
+	"github.com/Julianfreak/stockroom/internal/inventory"
 )
 
 func TestStorePostgresIntegration(t *testing.T) {

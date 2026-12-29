@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/Julianfreak/micro-test/internal/auth"
+	"github.com/Julianfreak/stockroom/internal/auth"
 )
 
 type fakeTokenValidator struct {

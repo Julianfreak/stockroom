@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/Julianfreak/micro-test/internal/auth"
+	"github.com/Julianfreak/stockroom/internal/auth"
 )
 
 type TokenValidator interface {

@@ -10,6 +10,8 @@ bin
 dist
 vendor
 coverage.out
-micro-test
+ROADMAP.md
+docs/ROADMAP.md
+stockroom
 terraform/
 web/

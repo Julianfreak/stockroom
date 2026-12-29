@@ -49,7 +49,7 @@ En AWS Secrets Manager, agrega una primera versión a cada secreto existente cuy
 
 | Secreto | Valor |
 |---|---|
-| `DATABASE_URL` | DSN `postgres://usuario:contraseña@host:5432/micro_test?sslmode=require`, usando las credenciales de RDS; codifica los caracteres especiales de la contraseña para URL |
+| `DATABASE_URL` | DSN `postgres://usuario:contraseña@host:5432/stockroom?sslmode=require`, usando las credenciales de RDS; codifica los caracteres especiales de la contraseña para URL |
 | `JWT_USERNAME` | Usuario para emitir tokens de clientes API |
 | `JWT_PASSWORD` | Contraseña fuerte para emitir tokens |
 | `JWT_SECRET` | Clave aleatoria de al menos 32 bytes |

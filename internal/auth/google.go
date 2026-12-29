@@ -18,7 +18,7 @@ import (
 const (
 	googleIssuer   = "https://accounts.google.com"
 	googleAuthURL  = "https://accounts.google.com/o/oauth2/v2/auth"
-	googleTokenURL = "https://oauth2.googleapis.com/token"
+	googleTokenURL = "https://oauth2.googleapis.com/token" //nolint:gosec // URL pública del endpoint OAuth de Google, no es una credencial.
 	googleJWKSURL  = "https://www.googleapis.com/oauth2/v3/certs"
 )
 
@@ -67,7 +67,7 @@ func newGoogleOIDCAuthenticator(
 		return nil, errors.New("GOOGLE_CLIENT_SECRET must not be empty")
 	}
 	if httpClient == nil {
-		return nil, errors.New("Google OAuth HTTP client must not be nil")
+		return nil, errors.New("google OAuth HTTP client must not be nil")
 	}
 
 	keySet := oidc.NewRemoteKeySet(oidc.ClientContext(context.Background(), httpClient), jwksURL)
@@ -119,7 +119,7 @@ func (g *GoogleOIDCAuthenticator) Authenticate(ctx context.Context, code, verifi
 
 	rawIDToken, ok := token.Extra("id_token").(string)
 	if !ok || rawIDToken == "" {
-		return "", errors.New("Google token response did not contain an ID token")
+		return "", errors.New("google token response did not contain an ID token")
 	}
 	idToken, err := g.verifier.Verify(ctx, rawIDToken)
 	if err != nil {
@@ -127,7 +127,7 @@ func (g *GoogleOIDCAuthenticator) Authenticate(ctx context.Context, code, verifi
 	}
 	if len(idToken.Nonce) != len(nonce) ||
 		subtle.ConstantTimeCompare([]byte(idToken.Nonce), []byte(nonce)) != 1 {
-		return "", errors.New("Google ID token nonce does not match")
+		return "", errors.New("google ID token nonce does not match")
 	}
 
 	var claims struct {
@@ -138,7 +138,7 @@ func (g *GoogleOIDCAuthenticator) Authenticate(ctx context.Context, code, verifi
 		return "", fmt.Errorf("decode Google ID token claims: %w", err)
 	}
 	if idToken.Subject == "" || claims.Email == "" || !claims.EmailVerified {
-		return "", errors.New("Google account must have a verified email address")
+		return "", errors.New("google account must have a verified email address")
 	}
 	return idToken.Subject, nil
 }

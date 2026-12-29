@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -57,13 +58,13 @@ func TestIssueAndValidateToken(t *testing.T) {
 	if err := manager.ValidateToken(credentialSession); err != nil {
 		t.Fatalf("ValidateToken(credential session) error = %v", err)
 	}
-	if _, err := manager.IssueCredentialSessionToken("operator", "wrong-password"); err != ErrInvalidCredentials {
+	if _, err := manager.IssueCredentialSessionToken("operator", "wrong-password"); !errors.Is(err, ErrInvalidCredentials) {
 		t.Fatalf("IssueCredentialSessionToken() error = %v, want ErrInvalidCredentials", err)
 	}
 	if _, err := manager.IssueSessionToken(""); err == nil {
 		t.Fatal("IssueSessionToken() error = nil, want empty-subject error")
 	}
-	if _, err := manager.IssueToken("operator", "wrong-password"); err != ErrInvalidCredentials {
+	if _, err := manager.IssueToken("operator", "wrong-password"); !errors.Is(err, ErrInvalidCredentials) {
 		t.Fatalf("IssueToken() error = %v, want ErrInvalidCredentials", err)
 	}
 }

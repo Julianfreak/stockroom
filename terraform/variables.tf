@@ -7,7 +7,7 @@ variable "aws_region" {
 variable "project_name" {
   description = "Prefix used to name AWS resources."
   type        = string
-  default     = "micro-test"
+  default     = "stockroom"
 }
 
 variable "vpc_cidr" {
@@ -53,13 +53,13 @@ variable "db_instance_class" {
 variable "db_name" {
   description = "Initial PostgreSQL database name."
   type        = string
-  default     = "micro_test"
+  default     = "stockroom"
 }
 
 variable "db_username" {
   description = "RDS master username. RDS stores its generated password in Secrets Manager."
   type        = string
-  default     = "micro_test_admin"
+  default     = "stockroom_admin"
 }
 
 variable "api_cpu" {

@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/Julianfreak/micro-test/internal/auth"
+	"github.com/Julianfreak/stockroom/internal/auth"
 )
 
 type fakeGoogleOAuthFlow struct {

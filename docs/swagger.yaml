@@ -60,12 +60,12 @@ info:
   contact:
     email: support@swagger.io
     name: Soporte Técnico
-  description: API de inventario para un microservicio de referencia en Go.
+  description: API de gestión de existencias para un servicio de referencia en Go.
   license:
     name: Apache 2.0
     url: http://www.apache.org/licenses/LICENSE-2.0.html
   termsOfService: http://swagger.io/terms/
-  title: Micro-Test Inventory API
+  title: Stockroom Inventory API
   version: "1.0"
 paths:
   /auth/google/callback:

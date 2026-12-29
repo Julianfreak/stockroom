@@ -1,6 +1,6 @@
-# Micro-Test Inventory API
+# Stockroom Inventory API
 
-Microservicio de inventario desarrollado en Go. Sirve como base de referencia para construir servicios HTTP con persistencia, validación, pruebas automatizadas y ejecución reproducible.
+Servicio de inventario desarrollado en Go. Sirve como base de referencia para construir servicios HTTP con persistencia, validación, pruebas automatizadas y ejecución reproducible.
 
 ## Funcionalidades
 
@@ -17,11 +17,11 @@ Microservicio de inventario desarrollado en Go. Sirve como base de referencia pa
 - Imágenes Docker multi-stage y entorno local con Docker Compose para PostgreSQL, API y frontend.
 - OpenAPI/Swagger en `/swagger/index.html`.
 - Interfaz web responsive en React para iniciar sesión y gestionar el inventario.
-- CI con validación de Terraform, compilación y lint del frontend, pruebas Go con `-race`, formato, `go vet` y build de las imágenes Docker.
+- CI con validación de Terraform, `golangci-lint`, `govulncheck`, compilación y lint del frontend, pruebas Go con `-race`, formato, `go vet` y build de las imágenes Docker.
 
 ## Requisitos
 
-- Go 1.23.3.
+- Go 1.26.12.
 - Docker Engine y Docker Compose v2.
 - OpenSSL para generar las credenciales de desarrollo del ejemplo.
 - `jq` para el ejemplo de cliente API con `curl`.
@@ -163,7 +163,7 @@ La especificación OpenAPI está disponible en Swagger UI y en `docs/swagger.jso
 | Variable | Valor predeterminado | Descripción |
 |---|---|---|
 | `PORT` | `8089` | Puerto HTTP, entre 1 y 65535 |
-| `DATABASE_URL` | `postgres://micro_test:micro_test@localhost:5432/micro_test?sslmode=disable` | DSN de conexión a PostgreSQL |
+| `DATABASE_URL` | `postgres://stockroom:stockroom@localhost:5432/stockroom?sslmode=disable` | DSN de conexión a PostgreSQL |
 | `JWT_USERNAME` | — | Usuario local para iniciar sesión y solicitar un token |
 | `JWT_PASSWORD` | — | Contraseña local para iniciar sesión y solicitar un token |
 | `JWT_SECRET` | — | Clave de firma HS256 requerida; mínimo 32 bytes |
@@ -191,7 +191,7 @@ Para ejecutar el servicio directamente con Go, inicia PostgreSQL por separado y 
 set -a
 . ./.env
 set +a
-DATABASE_URL='postgres://micro_test:micro_test@localhost:5432/micro_test?sslmode=disable' go run .
+DATABASE_URL='postgres://stockroom:stockroom@localhost:5432/stockroom?sslmode=disable' go run .
 ```
 
 La tabla de inventario se crea automáticamente al arrancar.
@@ -227,10 +227,22 @@ El directorio [`terraform/`](./terraform/README.md) contiene una base de infraes
 
 ## Desarrollo y validación
 
+La validación completa del backend está disponible con `make`:
+
+```bash
+make check    # formato, go vet, golangci-lint y pruebas con -race
+make vuln     # búsqueda de vulnerabilidades con govulncheck
+make cover    # perfil de cobertura y resumen por función
+make build    # binario Linux en bin/stockroom
+```
+
+Los comandos equivalentes sin `make` son:
+
 ```bash
 test -z "$(gofmt -l .)"
-go test -race ./...
 go vet ./...
+go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0 run
+go test -race ./...
 go build ./...
 ```
 
@@ -254,16 +266,17 @@ Las pruebas unitarias del núcleo usan un repositorio en memoria y no requieren 
 Para regenerar la documentación Swagger después de modificar las anotaciones:
 
 ```bash
-go run github.com/swaggo/swag/cmd/swag@v1.16.6 init --generalInfo main.go --dir . --output docs --parseInternal
+make swagger
 ```
 
-El workflow de GitHub Actions está en `.github/workflows/ci.yml`. Valida Terraform 1.17.3 con formato, inicialización sin backend y `terraform validate`; además, usa Go 1.23.3 y valida el proyecto en los pushes y pull requests a `main`.
+El workflow de GitHub Actions está en `.github/workflows/ci.yml`. Valida Terraform 1.17.3 con formato, inicialización sin backend y `terraform validate`; usa Go 1.26.12 con `golangci-lint`, `govulncheck`, `go vet` y pruebas con `-race`; también construye y lintea el frontend y valida las imágenes Docker en pushes y pull requests a `main`. Las Actions están fijadas por SHA y Dependabot actualiza dependencias semanalmente.
 
 ## Estructura del proyecto
 
 ```text
 .
-├── docs/                         # OpenAPI generado con Swaggo
+├── docs/                         # OpenAPI generado con Swaggo y plantilla de ADR
+│   └── adr/
 ├── web/                          # Interfaz React + TypeScript (Vite) y su imagen Nginx
 ├── internal/
 │   ├── auth/                     # Credenciales y creación/validación de JWT
@@ -272,8 +285,15 @@ El workflow de GitHub Actions está en `.github/workflows/ci.yml`. Valida Terraf
 │   └── postgres/                 # Adaptador de persistencia y migraciones
 │       └── migrations/
 │           ├── 001_inventory_items.sql
-│           └── 002_idempotency_requests.sql
-├── .github/workflows/ci.yml
+│           ├── 002_idempotency_requests.sql
+│           ├── 003_inventory_item_images.sql
+│           └── 004_decrement_idempotency_outcomes.sql
+├── .github/
+│   ├── workflows/ci.yml
+│   ├── dependabot.yml
+│   └── pull_request_template.md
+├── Makefile                      # Tareas reproducibles de desarrollo y validación
+├── .golangci.yml                 # Configuración de linters Go
 ├── Dockerfile                    # Build multi-stage con runtime mínimo
 ├── docker-compose.yml            # PostgreSQL, API y frontend para desarrollo local
 ├── go.mod

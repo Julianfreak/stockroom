@@ -4,8 +4,8 @@
     ],
     "swagger": "2.0",
     "info": {
-        "description": "API de inventario para un microservicio de referencia en Go.",
-        "title": "Micro-Test Inventory API",
+        "description": "API de gestión de existencias para un servicio de referencia en Go.",
+        "title": "Stockroom Inventory API",
         "termsOfService": "http://swagger.io/terms/",
         "contact": {
             "name": "Soporte Técnico",

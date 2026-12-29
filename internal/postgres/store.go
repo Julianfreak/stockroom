@@ -9,8 +9,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/Julianfreak/micro-test/internal/inventory"
 	"github.com/lib/pq"
+
+	"github.com/Julianfreak/stockroom/internal/inventory"
 )
 
 //go:embed migrations/*.sql
@@ -134,7 +135,7 @@ func (s *Store) CreateIdempotently(ctx context.Context, key string, requestHash 
 		}
 		return item, nil
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 
 	err = tx.QueryRowContext(ctx, `
 		INSERT INTO inventory_items (sku, name, quantity)
@@ -208,7 +209,7 @@ func (s *Store) DecrementIdempotently(ctx context.Context, key string, requestHa
 			return inventory.Item{}, fmt.Errorf("unexpected idempotency outcome %q for decrement", outcome)
 		}
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 
 	item, operationErr := decrementInventory(ctx, tx, sku, quantity)
 	outcome = "decremented"
@@ -249,7 +250,7 @@ func (s *Store) claimIdempotency(ctx context.Context, key string, requestHash [3
 		return nil, "", nil, false, fmt.Errorf("begin idempotent operation transaction: %w", err)
 	}
 	rollbackWithError := func(err error) (*sql.Tx, string, []byte, bool, error) {
-		tx.Rollback()
+		_ = tx.Rollback()
 		return nil, "", nil, false, err
 	}
 
@@ -425,7 +426,7 @@ func (s *Store) CreateImages(ctx context.Context, sku string, images []inventory
 	if err != nil {
 		return nil, fmt.Errorf("begin image upload transaction: %w", err)
 	}
-	defer tx.Rollback()
+	defer func() { _ = tx.Rollback() }()
 
 	var exists bool
 	if err := tx.QueryRowContext(ctx,

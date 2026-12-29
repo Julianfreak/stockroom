@@ -35,7 +35,7 @@ func TestGoogleOIDCAuthenticatorVerifiesIdentityAndPKCE(t *testing.T) {
 					"alg": "RS256",
 					"use": "sig",
 					"kid": "test-key",
-					"n":   base64.RawURLEncoding.EncodeToString(privateKey.PublicKey.N.Bytes()),
+					"n":   base64.RawURLEncoding.EncodeToString(privateKey.N.Bytes()),
 					"e":   base64.RawURLEncoding.EncodeToString(exponent),
 				}},
 			})
