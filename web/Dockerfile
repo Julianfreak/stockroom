@@ -11,7 +11,7 @@ RUN --mount=type=secret,id=go-ca,target=/tmp/host-ca-bundle.crt,required=false \
 COPY . .
 RUN npm run build
 
-FROM nginx:1.29-alpine
+FROM nginx:1.31-alpine
 
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /app/dist /usr/share/nginx/html
