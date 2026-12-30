@@ -11,7 +11,7 @@ RUN --mount=type=secret,id=go-ca,target=/tmp/host-ca-bundle.crt,required=false \
       cat /tmp/host-ca-bundle.crt >> /etc/ssl/certs/ca-certificates.crt; \
     fi && go mod download
 COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/stockroom .
+RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/stockroom ./cmd/api
 
 FROM scratch
 COPY --from=build /out/stockroom /stockroom

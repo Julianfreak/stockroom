@@ -191,7 +191,7 @@ Para ejecutar el servicio directamente con Go, inicia PostgreSQL por separado y 
 set -a
 . ./.env
 set +a
-DATABASE_URL='postgres://stockroom:stockroom@localhost:5432/stockroom?sslmode=disable' go run .
+DATABASE_URL='postgres://stockroom:stockroom@localhost:5432/stockroom?sslmode=disable' go run ./cmd/api
 ```
 
 La tabla de inventario se crea automáticamente al arrancar.
@@ -275,10 +275,13 @@ El workflow de GitHub Actions está en `.github/workflows/ci.yml`. Valida Terraf
 
 ```text
 .
+├── cmd/
+│   └── api/                      # Punto de entrada y wiring de la API
 ├── docs/                         # OpenAPI generado con Swaggo y plantilla de ADR
 │   └── adr/
 ├── web/                          # Interfaz React + TypeScript (Vite) y su imagen Nginx
 ├── internal/
+│   ├── config/                   # Configuración tipada y validada al arranque
 │   ├── auth/                     # Credenciales y creación/validación de JWT
 │   ├── httpapi/                  # Endpoints y middleware HTTP, con sus pruebas
 │   ├── inventory/                # Dominio, puerto de salida y servicio de aplicación
@@ -296,6 +299,5 @@ El workflow de GitHub Actions está en `.github/workflows/ci.yml`. Valida Terraf
 ├── .golangci.yml                 # Configuración de linters Go
 ├── Dockerfile                    # Build multi-stage con runtime mínimo
 ├── docker-compose.yml            # PostgreSQL, API y frontend para desarrollo local
-├── go.mod
-└── main.go
+└── go.mod
 ```

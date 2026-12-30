@@ -39,13 +39,13 @@ vuln: ## Busca vulnerabilidades conocidas en dependencias y código
 	$(GO) run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
 build: ## Compila el binario en bin/stockroom
-	CGO_ENABLED=0 GOOS=linux $(GO) build -trimpath -ldflags="-s -w" -o bin/stockroom .
+	CGO_ENABLED=0 GOOS=linux $(GO) build -trimpath -ldflags="-s -w" -o bin/stockroom ./cmd/api
 
 run: ## Ejecuta la API localmente
-	$(GO) run .
+	$(GO) run ./cmd/api
 
 swagger: ## Regenera la documentación OpenAPI en docs/
-	$(GO) run github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION) init --generalInfo main.go --dir . --output docs --parseInternal
+	$(GO) run github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION) init --generalInfo cmd/api/main.go --dir . --output docs --parseInternal
 
 clean: ## Elimina artefactos locales de compilación y cobertura
 	rm -rf bin coverage.out

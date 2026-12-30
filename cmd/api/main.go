@@ -17,6 +17,7 @@ import (
 
 	_ "github.com/Julianfreak/stockroom/docs"
 	"github.com/Julianfreak/stockroom/internal/auth"
+	"github.com/Julianfreak/stockroom/internal/config"
 	"github.com/Julianfreak/stockroom/internal/httpapi"
 	"github.com/Julianfreak/stockroom/internal/inventory"
 	"github.com/Julianfreak/stockroom/internal/postgres"
@@ -44,41 +45,33 @@ func main() {
 }
 
 func run() (runErr error) {
-	port, err := envInt("PORT", 8089)
-	if err != nil || port < 1 || port > 65535 {
-		return fmt.Errorf("PORT must be an integer between 1 and 65535")
-	}
-	secureCookie, err := envBool("COOKIE_SECURE", false)
+	cfg, err := config.Load()
 	if err != nil {
-		return fmt.Errorf("configure session cookie: %w", err)
+		return fmt.Errorf("load configuration: %w", err)
 	}
-	databaseURL := os.Getenv("DATABASE_URL")
-	if databaseURL == "" {
-		databaseURL = "postgres://stockroom:stockroom@localhost:5432/stockroom?sslmode=disable" //nolint:gosec // Credenciales locales de desarrollo documentadas en README.
-	}
-	tokenManager, err := auth.NewManager(
-		os.Getenv("JWT_USERNAME"),
-		os.Getenv("JWT_PASSWORD"),
-		os.Getenv("JWT_SECRET"),
-	)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	return serve(ctx, cfg)
+}
+
+func serve(ctx context.Context, cfg config.Config) (runErr error) {
+	tokenManager, err := auth.NewManager(cfg.JWT.Username, cfg.JWT.Password, cfg.JWT.Secret)
 	if err != nil {
 		return fmt.Errorf("configure JWT authentication: %w", err)
 	}
 	googleAuth, err := auth.NewGoogleOIDCAuthenticator(
-		os.Getenv("GOOGLE_CLIENT_ID"),
-		os.Getenv("GOOGLE_CLIENT_SECRET"),
-		os.Getenv("GOOGLE_REDIRECT_URL"),
+		cfg.Google.ClientID,
+		cfg.Google.ClientSecret,
+		cfg.Google.RedirectURL,
 	)
 	if err != nil {
 		return fmt.Errorf("configure Google OpenID Connect: %w", err)
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
 	dbCtx, cancelDB := context.WithTimeout(ctx, 10*time.Second)
 	defer cancelDB()
-	store, err := postgres.Open(dbCtx, databaseURL)
+	store, err := postgres.Open(dbCtx, cfg.DatabaseURL)
 	if err != nil {
 		return fmt.Errorf("initialize PostgreSQL: %w", err)
 	}
@@ -95,21 +88,14 @@ func run() (runErr error) {
 	mux.Handle("GET /items/{sku}/images", http.HandlerFunc(imageHandler.List))
 	mux.Handle("GET /items/{sku}/images/{imageID}", http.HandlerFunc(imageHandler.Get))
 	mux.Handle("POST /auth/token", httpapi.NewTokenHandler(tokenManager))
-	mux.Handle("POST /auth/login", httpapi.NewCredentialLoginHandler(tokenManager, secureCookie))
+	mux.Handle("POST /auth/login", httpapi.NewCredentialLoginHandler(tokenManager, cfg.CookieSecure))
 	mux.Handle("GET /auth/session", httpapi.NewSessionHandler())
-	mux.Handle("POST /auth/logout", httpapi.NewLogoutHandler(secureCookie))
-	mux.Handle("GET /auth/google/login", httpapi.NewGoogleLoginHandler(googleAuth, secureCookie))
-	mux.Handle("GET /auth/google/callback", httpapi.NewGoogleCallbackHandler(googleAuth, tokenManager, secureCookie))
+	mux.Handle("POST /auth/logout", httpapi.NewLogoutHandler(cfg.CookieSecure))
+	mux.Handle("GET /auth/google/login", httpapi.NewGoogleLoginHandler(googleAuth, cfg.CookieSecure))
+	mux.Handle("GET /auth/google/callback", httpapi.NewGoogleCallbackHandler(googleAuth, tokenManager, cfg.CookieSecure))
 	mux.Handle("/swagger/", httpSwagger.WrapHandler)
 
-	server := &http.Server{
-		Addr:              ":" + strconv.Itoa(port),
-		Handler:           httpapi.NewAuthMiddleware(tokenManager)(mux),
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      15 * time.Second,
-		IdleTimeout:       60 * time.Second,
-	}
+	server := newHTTPServer(cfg.Port, httpapi.NewAuthMiddleware(tokenManager)(mux))
 	serverErrors := make(chan error, 1)
 	go func() {
 		slog.Info("starting inventory API", "address", server.Addr)
@@ -134,26 +120,13 @@ func run() (runErr error) {
 	return nil
 }
 
-func envInt(key string, fallback int) (int, error) {
-	value := os.Getenv(key)
-	if value == "" {
-		return fallback, nil
+func newHTTPServer(port int, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              ":" + strconv.Itoa(port),
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
-	parsed, err := strconv.Atoi(value)
-	if err != nil {
-		return 0, fmt.Errorf("%s: %w", key, err)
-	}
-	return parsed, nil
-}
-
-func envBool(key string, fallback bool) (bool, error) {
-	value := os.Getenv(key)
-	if value == "" {
-		return fallback, nil
-	}
-	parsed, err := strconv.ParseBool(value)
-	if err != nil {
-		return false, fmt.Errorf("%s: %w", key, err)
-	}
-	return parsed, nil
 }
