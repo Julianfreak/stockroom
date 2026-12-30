@@ -20,6 +20,7 @@ import (
 	"github.com/Julianfreak/stockroom/internal/config"
 	"github.com/Julianfreak/stockroom/internal/httpapi"
 	"github.com/Julianfreak/stockroom/internal/inventory"
+	"github.com/Julianfreak/stockroom/internal/maintenance"
 	"github.com/Julianfreak/stockroom/internal/postgres"
 )
 
@@ -79,6 +80,22 @@ func serve(ctx context.Context, cfg config.Config) (runErr error) {
 		if err := store.Close(); err != nil {
 			runErr = errors.Join(runErr, fmt.Errorf("close PostgreSQL connection: %w", err))
 		}
+	}()
+
+	cleanupCtx, cancelCleanup := context.WithCancel(ctx)
+	cleanupDone := make(chan struct{})
+	go func() {
+		defer close(cleanupDone)
+		maintenance.NewIdempotencyCleanupWorker(
+			store,
+			maintenance.DefaultIdempotencyCleanupInterval,
+			maintenance.DefaultIdempotencyCleanupBatchSize,
+			slog.Default(),
+		).Run(cleanupCtx)
+	}()
+	defer func() {
+		cancelCleanup()
+		<-cleanupDone
 	}()
 
 	service := inventory.NewService(store)

@@ -478,3 +478,55 @@ func TestHandlerReadinessReportsDependencyFailure(t *testing.T) {
 		t.Fatalf("status = %d, want %d", response.Code, http.StatusServiceUnavailable)
 	}
 }
+
+func TestHandlerIdempotencyInProgressReturnsConflictWithRetryAfter(t *testing.T) {
+	tests := []struct {
+		name      string
+		method    string
+		path      string
+		body      string
+		configure func(*fakeUseCases)
+	}{
+		{
+			name:   "create",
+			method: http.MethodPost,
+			path:   "/items",
+			body:   `{"sku":"SKU-1","name":"Widget","quantity":4}`,
+			configure: func(s *fakeUseCases) {
+				s.createErr = inventory.ErrIdempotencyInProgress
+			},
+		},
+		{
+			name:   "decrement",
+			method: http.MethodPost,
+			path:   "/items/SKU-1/decrement",
+			body:   `{"quantity":1}`,
+			configure: func(s *fakeUseCases) {
+				s.decrementErr = inventory.ErrIdempotencyInProgress
+			},
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			service := newFakeUseCases()
+			test.configure(service)
+			handler := NewHandler(service, fakeReadiness{}).Routes()
+			request := httptest.NewRequest(test.method, test.path, strings.NewReader(test.body))
+			request.Header.Set("Idempotency-Key", "request-1")
+			response := httptest.NewRecorder()
+
+			handler.ServeHTTP(response, request)
+
+			if response.Code != http.StatusConflict {
+				t.Fatalf("status = %d, want %d; body: %s", response.Code, http.StatusConflict, response.Body)
+			}
+			if retryAfter := response.Header().Get("Retry-After"); retryAfter != "1" {
+				t.Errorf("Retry-After = %q, want %q", retryAfter, "1")
+			}
+			if body := response.Body.String(); !strings.Contains(body, "in progress") {
+				t.Errorf("body = %q, want in-progress error message", body)
+			}
+		})
+	}
+}

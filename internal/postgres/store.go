@@ -114,6 +114,8 @@ func (s *Store) CreateIdempotently(ctx context.Context, key string, requestHash 
 			}
 		case "conflict":
 			return inventory.Item{}, inventory.ErrConflict
+		case "pending":
+			return inventory.Item{}, inventory.ErrIdempotencyInProgress
 		default:
 			return inventory.Item{}, fmt.Errorf("unexpected idempotency outcome %q for create", outcome)
 		}
@@ -189,6 +191,8 @@ func (s *Store) DecrementIdempotently(ctx context.Context, key string, requestHa
 			return inventory.Item{}, inventory.ErrInsufficientStock
 		case "not_found":
 			return inventory.Item{}, inventory.ErrNotFound
+		case "pending":
+			return inventory.Item{}, inventory.ErrIdempotencyInProgress
 		default:
 			return inventory.Item{}, fmt.Errorf("unexpected idempotency outcome %q for decrement", outcome)
 		}
@@ -236,12 +240,6 @@ func (s *Store) claimIdempotency(ctx context.Context, key string, requestHash [3
 	rollbackWithError := func(err error) (*sql.Tx, string, []byte, bool, error) {
 		_ = tx.Rollback()
 		return nil, "", nil, false, err
-	}
-
-	if _, err := tx.ExecContext(ctx, `
-		DELETE FROM idempotency_requests
-		WHERE expires_at <= CURRENT_TIMESTAMP`); err != nil {
-		return rollbackWithError(fmt.Errorf("remove expired idempotency records: %w", err))
 	}
 
 	var claimed bool

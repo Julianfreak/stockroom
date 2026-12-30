@@ -169,6 +169,10 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	if errors.Is(err, inventory.ErrIdempotencyInProgress) {
+		writeIdempotencyInProgress(w)
+		return
+	}
 	if errors.Is(err, inventory.ErrIdempotencyKeyReuse) {
 		writeError(w, http.StatusConflict, err.Error())
 		return
@@ -302,6 +306,10 @@ func (h *Handler) decrement(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	if errors.Is(err, inventory.ErrIdempotencyInProgress) {
+		writeIdempotencyInProgress(w)
+		return
+	}
 	if errors.Is(err, inventory.ErrIdempotencyKeyReuse) {
 		writeError(w, http.StatusConflict, err.Error())
 		return
@@ -373,6 +381,11 @@ type errorResponse struct {
 
 func writeError(w http.ResponseWriter, status int, message string) {
 	writeJSON(w, status, errorResponse{Error: message})
+}
+
+func writeIdempotencyInProgress(w http.ResponseWriter) {
+	w.Header().Set("Retry-After", "1")
+	writeError(w, http.StatusConflict, inventory.ErrIdempotencyInProgress.Error())
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {

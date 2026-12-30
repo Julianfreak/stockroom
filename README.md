@@ -111,6 +111,8 @@ Para consumir o reservar stock concurrentemente, usa `POST /items/{sku}/decremen
 
 Esta ruta acepta opcionalmente `Idempotency-Key` (de 1 a 255 bytes). Conserva durante 24 horas el resultado asociado a esa clave y a la combinación de SKU y cantidad: repetir una solicitud idéntica devuelve el resultado original sin volver a descontar; usar la misma clave con otro SKU o cantidad responde `409`. También se repiten los resultados de falta de stock (`409`) o SKU inexistente (`404`), aunque el inventario cambie después. Las solicitudes inválidas (`400`) no consumen ni registran la clave. En reintentos, el cliente debe enviar la misma clave y el mismo cuerpo.
 
+Solicitudes concurrentes con la misma clave se serializan en PostgreSQL mediante el índice único: una ejecuta la operación y las demás esperan y reciben el resultado original. Si existiera un registro persistido en estado `pending`, la API responde `409` con `Retry-After: 1` en lugar de un error interno. La limpieza de claves expiradas se ejecuta en segundo plano al arrancar y cada hora, en lotes con `FOR UPDATE SKIP LOCKED`, fuera del camino de la petición.
+
 Para probar la API localmente en Insomnia, usa HTTP (el servidor local no configura TLS):
 
 1. Crea una solicitud `POST` a `http://localhost:8089/auth/token`.
@@ -148,7 +150,7 @@ curl -X POST http://localhost:8089/items/SKU-001/decrement \
 
 La interfaz web conserva la cookie HttpOnly al recargar la página. Para cerrar la sesión, envía `POST /auth/logout` desde la web.
 
-Las solicitudes inválidas responden `400`, las credenciales incorrectas o tokens ausentes/inválidos `401`, los recursos inexistentes `404` y los SKU duplicados `409`. Las respuestas de error usan el formato:
+Las solicitudes inválidas responden `400`, las credenciales incorrectas o tokens ausentes/inválidos `401`, los recursos inexistentes `404`, los conflictos de negocio o claves idempotentes reutilizadas/en curso responden `409` (estas últimas con `Retry-After`). Las respuestas de error usan el formato:
 
 ```json
 {
@@ -285,7 +287,8 @@ El workflow de GitHub Actions está en `.github/workflows/ci.yml`. Valida Terraf
 │   ├── auth/                     # Credenciales y creación/validación de JWT
 │   ├── httpapi/                  # Endpoints y middleware HTTP, con sus pruebas
 │   ├── inventory/                # Dominio, puerto de salida y servicio de aplicación
-│   └── postgres/                 # Adaptador de persistencia y migraciones
+│   ├── maintenance/              # Worker de limpieza de claves idempotentes expiradas
+│   └── postgres/                 # Adaptador de persistencia, migraciones y purga
 │       └── migrations/
 │           ├── 000001_inventory_items.up.sql / .down.sql
 │           ├── 000002_idempotency_requests.up.sql / .down.sql
