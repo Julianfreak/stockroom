@@ -5,6 +5,7 @@ go 1.26.12
 require (
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/golang-jwt/jwt/v5 v5.4.0
+	github.com/golang-migrate/migrate/v4 v4.20.1
 	github.com/lib/pq v1.12.3
 	github.com/swaggo/http-swagger v1.3.4
 	github.com/swaggo/swag v1.16.6

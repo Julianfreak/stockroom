@@ -6,7 +6,7 @@ Servicio de inventario desarrollado en Go. Sirve como base de referencia para co
 
 - API REST para crear, listar, consultar, actualizar y eliminar artículos.
 - Galería de hasta cinco imágenes por carga y 5 MiB por archivo, almacenadas en PostgreSQL.
-- PostgreSQL con creación automática de la tabla al iniciar el servicio.
+- PostgreSQL con migraciones versionadas, embebidas y con advisory lock para arranques concurrentes.
 - Validación de solicitudes JSON y errores HTTP consistentes.
 - Inicio de sesión web con usuario y contraseña locales o con Google OpenID Connect (Authorization Code + PKCE), cookies HttpOnly y JWT de sesión de 24 horas.
 - JWT Bearer con credenciales configuradas por entorno para clientes API.
@@ -194,7 +194,7 @@ set +a
 DATABASE_URL='postgres://stockroom:stockroom@localhost:5432/stockroom?sslmode=disable' go run ./cmd/api
 ```
 
-La tabla de inventario se crea automáticamente al arrancar.
+Las migraciones versionadas se aplican automáticamente al arrancar; los archivos están en `internal/postgres/migrations/`.
 
 ## Interfaz web
 
@@ -287,10 +287,10 @@ El workflow de GitHub Actions está en `.github/workflows/ci.yml`. Valida Terraf
 │   ├── inventory/                # Dominio, puerto de salida y servicio de aplicación
 │   └── postgres/                 # Adaptador de persistencia y migraciones
 │       └── migrations/
-│           ├── 001_inventory_items.sql
-│           ├── 002_idempotency_requests.sql
-│           ├── 003_inventory_item_images.sql
-│           └── 004_decrement_idempotency_outcomes.sql
+│           ├── 000001_inventory_items.up.sql / .down.sql
+│           ├── 000002_idempotency_requests.up.sql / .down.sql
+│           ├── 000003_inventory_item_images.up.sql / .down.sql
+│           └── 000004_decrement_idempotency_outcomes.up.sql / .down.sql
 ├── .github/
 │   ├── workflows/ci.yml
 │   ├── dependabot.yml

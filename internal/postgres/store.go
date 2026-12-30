@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
-	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,9 +13,6 @@ import (
 	"github.com/Julianfreak/stockroom/internal/inventory"
 )
 
-//go:embed migrations/*.sql
-var migrations embed.FS
-
 type Store struct {
 	db *sql.DB
 }
@@ -25,6 +21,10 @@ var _ inventory.Repository = (*Store)(nil)
 var _ inventory.ImageRepository = (*Store)(nil)
 
 func Open(ctx context.Context, databaseURL string) (*Store, error) {
+	if err := runMigrations(ctx, databaseURL); err != nil {
+		return nil, err
+	}
+
 	db, err := sql.Open("postgres", databaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
@@ -32,24 +32,8 @@ func Open(ctx context.Context, databaseURL string) (*Store, error) {
 	db.SetMaxOpenConns(20)
 	db.SetMaxIdleConns(5)
 	if err := db.PingContext(ctx); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, fmt.Errorf("connect to database: %w", err)
-	}
-	for _, file := range []string{
-		"migrations/001_inventory_items.sql",
-		"migrations/002_idempotency_requests.sql",
-		"migrations/003_inventory_item_images.sql",
-		"migrations/004_decrement_idempotency_outcomes.sql",
-	} {
-		migration, err := migrations.ReadFile(file)
-		if err != nil {
-			db.Close()
-			return nil, fmt.Errorf("read migration %s: %w", file, err)
-		}
-		if _, err := db.ExecContext(ctx, string(migration)); err != nil {
-			db.Close()
-			return nil, fmt.Errorf("apply migration %s: %w", file, err)
-		}
 	}
 	return &Store{db: db}, nil
 }
